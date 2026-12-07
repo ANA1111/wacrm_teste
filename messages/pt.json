@@ -1,9 +1,9 @@
 {
   "LoginPage": {
     "titleAccept": "Entre para aceitar",
-    "titleWelcome": "Bem-vindo de volta",
+    "titleWelcome": "Bem-vindo ao MAAC CRM",
     "descAccept": "Entre e levaremos você até o convite.",
-    "descWelcome": "Entre na sua conta",
+    "descWelcome": "Entre na sua central de atendimento e gestão comercial",
     "emailLabel": "E-mail",
     "emailPlaceholder": "voce@exemplo.com",
     "passwordLabel": "Senha",
@@ -17,7 +17,7 @@
     "linkInvalid": "Não foi possível entrar com esse link. Se estava confirmando seu e-mail, ele já pode estar verificado — basta entrar abaixo. Para redefinir a senha, peça um novo link e abra-o no mesmo navegador em que o solicitou."
   },
   "Sidebar": {
-    "title": "Modelo de CRM para WhatsApp",
+    "title": "MAAC CRM 3.0",
     "primaryNav": "Principal",
     "dashboard": "Painel",
     "inbox": "Caixa de entrada",
@@ -2461,7 +2461,7 @@
     "lastMessage": " Última mensagem do cliente: “{message}”"
   },
   "Metadata": {
-    "description": "Modelo de CRM para WhatsApp que você pode hospedar por conta própria."
+    "description": "MAAC CRM — Atendimento e gestão comercial da refrigeração."
   },
   "Currency": {
     "USD": "Dólar americano",

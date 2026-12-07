@@ -1,3 +1,4 @@
+import { assertMetaDisabled } from '@/lib/maac/homologation'
 import { NextResponse } from 'next/server'
 import {
   ForbiddenError,
@@ -179,7 +180,7 @@ export async function POST() {
 
     while (nextUrl && pageCount < PAGE_CAP) {
       pageCount++
-      const metaRes: Response = await fetch(nextUrl, {
+      const metaRes: Response = await maacMetaFetch(nextUrl, {
         headers: { Authorization: `Bearer ${accessToken}` },
       })
 
@@ -320,4 +321,9 @@ export async function POST() {
       { status: 500 },
     )
   }
+}
+
+async function maacMetaFetch(input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]): Promise<Response> {
+  assertMetaDisabled()
+  return fetch(input, init)
 }

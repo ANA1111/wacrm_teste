@@ -1,3 +1,4 @@
+import { assertLocalAi } from '@/lib/maac/homologation'
 import { AiError, type ChatMessage, type ProviderResult } from '../types'
 import { MAX_OUTPUT_TOKENS } from '../defaults'
 import {
@@ -43,6 +44,7 @@ function normalizeForAnthropic(messages: ChatMessage[]): ChatMessage[] {
  * in `generateReply`).
  */
 export async function generateAnthropic(args: ProviderArgs): Promise<ProviderResult> {
+  assertLocalAi('anthropic', '', args.model)
   const { apiKey, model, systemPrompt, messages, timeoutMs } = args
 
   let res: Response

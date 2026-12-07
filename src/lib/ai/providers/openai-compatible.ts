@@ -1,3 +1,4 @@
+import { assertLocalAi, isHomologation } from '@/lib/maac/homologation'
 import { AiError, type ProviderResult } from '../types'
 import { MAX_OUTPUT_TOKENS } from '../defaults'
 import {
@@ -94,6 +95,7 @@ export async function generateOpenAiCompatible(
 ): Promise<ProviderResult> {
   const { apiKey, model, systemPrompt, messages, timeoutMs, baseUrl } = args
   const endpoint = normalizeOpenAiCompatibleBaseUrl(baseUrl ?? '')
+  assertLocalAi('openai_compatible', endpoint, model)
 
   let deliverable = false
   try {
@@ -123,7 +125,7 @@ export async function generateOpenAiCompatible(
       body: JSON.stringify({
         model,
         messages: [{ role: 'system', content: systemPrompt }, ...mergeConsecutive(messages)],
-        max_tokens: MAX_OUTPUT_TOKENS,
+        max_tokens: isHomologation() ? 128 : MAX_OUTPUT_TOKENS,
       }),
       signal: AbortSignal.timeout(timeoutMs),
     })

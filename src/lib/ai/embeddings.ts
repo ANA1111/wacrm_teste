@@ -1,3 +1,4 @@
+import { assertPaidEmbeddingsDisabled } from '@/lib/maac/homologation'
 import { AiError } from './types'
 import { aiRequestTimeoutMs } from './defaults'
 import { providerHttpError, toNetworkError } from './providers/shared'
@@ -46,6 +47,7 @@ export async function embedTexts(
   inputs: string[],
 ): Promise<number[][]> {
   if (inputs.length === 0) return []
+  assertPaidEmbeddingsDisabled()
   const timeoutMs = aiRequestTimeoutMs()
   const out: number[][] = []
 

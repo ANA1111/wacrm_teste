@@ -59,6 +59,9 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
           {/* Above every page: writes are being rejected and here's why.
               Renders nothing unless the account/role failed to resolve. */}
           <AccountAccessAlert />
+          <div role="status" className="mb-4 rounded-lg border border-border bg-card px-4 py-3 text-sm text-foreground">
+            <strong>MAAC CRM 3.0 — Homologação</strong><p>Envios reais pelo WhatsApp e provedores pagos de IA bloqueados. Utilize somente dados fictícios.</p>
+          </div>
           {children}
         </main>
       </div>

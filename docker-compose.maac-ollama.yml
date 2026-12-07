@@ -1,0 +1,8 @@
+# Opcional, APENAS após homologar memória e revisar acesso à rede.
+services:
+  app:
+    networks: [default, maac-local]
+networks:
+  maac-local:
+    external: true
+    name: easypanel-maac-v2
