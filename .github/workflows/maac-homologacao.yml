@@ -40,3 +40,30 @@ jobs:
       - run: supabase db reset --local --no-seed
       - run: supabase db query --local --file supabase/ci/verify-schema.sql
       - run: supabase db query --local --file supabase/ci/verify-maac.sql
+
+  docker:
+    needs: [application, database]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build Docker image with Portuguese locale
+        run: |
+          docker build --build-arg NEXT_PUBLIC_SUPABASE_URL=https://ci.example.supabase.co --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY=ci-dummy-anon-key --build-arg NEXT_PUBLIC_APP_LOCALE=pt --tag maac-ci:local .
+      - name: Run isolated container and validate authentication
+        run: |
+          set -eu
+          docker network create --internal maac-ci-net
+          docker run -d --name maac-ci --network maac-ci-net --memory=768m --cpus=0.5 --env MAAC_HOMOLOGATION=1 --env MAAC_OLLAMA_ENABLED=0 --env NEXT_PUBLIC_SUPABASE_URL=https://ci.example.supabase.co --env NEXT_PUBLIC_SUPABASE_ANON_KEY=ci-dummy-anon-key --env SUPABASE_SERVICE_ROLE_KEY=ci-dummy-service-key --env ENCRYPTION_KEY=0000000000000000000000000000000000000000000000000000000000000000 --env META_APP_SECRET=ci-dummy-meta-secret maac-ci:local
+          test "$(docker exec maac-ci id -u)" != "0"
+          for i in $(seq 1 30); do
+            if docker exec maac-ci node -e "fetch('http://127.0.0.1:3000/login',{redirect:'manual',signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.status===200?0:1)).catch(()=>process.exit(1))"; then break; fi
+            sleep 2
+          done
+          docker exec maac-ci node -e "async function main(){const root='http://127.0.0.1:3000';const get=p=>fetch(root+p,{redirect:'manual',signal:AbortSignal.timeout(8000)});const login=await get('/login');if(login.status!==200)throw Error('login failed');for(const path of ['/operations','/commercial','/monitor']){const r=await get(path);if(r.status!==307||!r.headers.get('location')?.includes('/login'))throw Error('unauthenticated page '+path+' '+r.status)}for(const path of ['/api/maac/operations','/api/maac/commercial','/api/maac/monitor']){const r=await get(path);if(r.status!==401)throw Error('unauthenticated API '+path+' '+r.status)}console.log('MAAC_DOCKER_AUTH: PASS')}main().catch(e=>{console.error(e.message);process.exit(1)})"
+      - name: Container logs and cleanup
+        if: always()
+        run: |
+          docker logs --tail 80 maac-ci || true
+          docker rm -f maac-ci || true
+          docker network rm maac-ci-net || true

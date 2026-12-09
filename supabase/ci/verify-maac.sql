@@ -7,6 +7,13 @@ DECLARE
  today date:=(now() AT TIME ZONE 'America/Bahia')::date;
 BEGIN
  IF current_user <> 'postgres' THEN RAISE EXCEPTION 'Run only as local postgres'; END IF;
+ IF has_function_privilege('anon','public.redeem_invitation(text)','EXECUTE') OR NOT has_function_privilege('authenticated','public.redeem_invitation(text)','EXECUTE') THEN
+  RAISE EXCEPTION 'MAAC invitation grants';
+ END IF;
+ IF EXISTS (SELECT 1 FROM unnest(ARRAY['maac_equipment','maac_service_orders','maac_quotes','maac_maintenance_plans']) AS t(name)
+  WHERE position('FROM '||t.name||' WHERE account_id = v_old_account_id' in pg_get_functiondef('public.redeem_invitation(text)'::regprocedure))=0) THEN
+  RAISE EXCEPTION 'MAAC invitation data guard missing';
+ END IF;
  IF has_table_privilege('anon','public.maac_equipment','SELECT')
  OR has_table_privilege('anon','public.maac_maintenance_due','SELECT')
  OR has_column_privilege('authenticated','public.maac_service_orders','updated_at','INSERT')
@@ -48,6 +55,22 @@ BEGIN
   UPDATE public.maac_service_orders SET status='em_atendimento' WHERE id=os;
   UPDATE public.maac_service_orders SET status='concluida' WHERE id=os;
   IF NOT EXISTS(SELECT 1 FROM public.maac_maintenance_due WHERE equipment_id=eq AND next_due=today+90 AND due_status='em_dia') THEN RAISE EXCEPTION 'MAAC recalculation failed'; END IF;
+  RESET ROLE;
+  INSERT INTO public.account_invitations(account_id,token_hash,role,expires_at)
+   VALUES(ab,'maac-ci-'||ua::text,'agent',now()+interval '1 day');
+  SET LOCAL ROLE authenticated;
+  BEGIN
+   PERFORM public.redeem_invitation('maac-ci-'||ua::text);
+   RAISE EXCEPTION 'MAAC invitation accepted despite existing data';
+  EXCEPTION WHEN unique_violation THEN NULL; END;
+  IF NOT EXISTS(SELECT 1 FROM public.maac_equipment WHERE id=eq)
+    OR NOT EXISTS(SELECT 1 FROM public.maac_quotes WHERE id=qt)
+    OR NOT EXISTS(SELECT 1 FROM public.maac_service_orders WHERE id=os)
+  THEN RAISE EXCEPTION 'MAAC invitation deleted operational data'; END IF;
+  RESET ROLE;
+  IF EXISTS(SELECT 1 FROM public.account_invitations WHERE token_hash='maac-ci-'||ua::text AND accepted_at IS NOT NULL)
+  THEN RAISE EXCEPTION 'MAAC rejected invitation marked accepted'; END IF;
+  SET LOCAL ROLE authenticated;
   PERFORM set_config('request.jwt.claim.sub',ub::text,true);
   PERFORM set_config('request.jwt.claims',json_build_object('sub',ub,'role','authenticated')::text,true);
   IF EXISTS(SELECT 1 FROM public.maac_equipment WHERE id=eq)

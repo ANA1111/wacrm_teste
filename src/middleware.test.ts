@@ -138,3 +138,18 @@ describe("middleware — every dashboard route requires a session", () => {
     expect(new URL(res.headers.get("location")!).pathname).toBe("/login");
   });
 });
+
+describe("middleware — MAAC API authentication", () => {
+  it.each(["operations", "commercial", "monitor"])("blocks anonymous %s API", async (path) => {
+    mockUser = null;
+    refreshedCookies = [{ ...ROTATED, value: "cleared" }];
+    const res = await middleware(new NextRequest("https://app.test/api/maac/" + path));
+    expect(res.status).toBe(401);
+    expect(res.cookies.get(ROTATED.name)?.value).toBe("cleared");
+  });
+  it("allows authenticated API requests through to server role checks", async () => {
+    mockUser = { id: "user-1" };
+    const res = await middleware(new NextRequest("https://app.test/api/maac/monitor"));
+    expect(res.status).toBe(200);
+  });
+});
