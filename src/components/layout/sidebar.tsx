@@ -96,6 +96,7 @@ const navItems: NavItem[] = [
   { href: "/contacts", labelKey: "contacts", icon: Users },
   { href: "/operations", labelKey: "maacOperations", icon: Workflow },
   { href: "/commercial", labelKey: "maacCommercial", icon: GitBranch },
+  { href: "/monitor", labelKey: "maacMonitor", icon: Shield },
   { href: "/pipelines", labelKey: "pipelines", icon: GitBranch },
   { href: "/broadcasts", labelKey: "broadcasts", icon: Radio },
   { href: "/automations", labelKey: "automations", icon: Zap },

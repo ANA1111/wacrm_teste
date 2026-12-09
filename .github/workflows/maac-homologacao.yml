@@ -1,0 +1,42 @@
+name: MAAC homologacao isolada
+on:
+  push:
+    branches: [maac-crm-v3-homologacao]
+permissions:
+  contents: read
+concurrency:
+  group: maac-homologacao
+  cancel-in-progress: true
+jobs:
+  application:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://ci.example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-dummy-anon-key
+      NEXT_PUBLIC_APP_LOCALE: en
+      ENCRYPTION_KEY: '0000000000000000000000000000000000000000000000000000000000000000'
+      META_APP_SECRET: ci-dummy-meta-secret
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node --experimental-strip-types --test src/lib/maac/monitor.node-test.mjs scripts/maac-commercial.test.mjs
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 2.113.0
+      - run: supabase db start
+      - run: supabase db reset --local --no-seed
+      - run: supabase db query --local --file supabase/ci/verify-schema.sql
+      - run: supabase db query --local --file supabase/ci/verify-maac.sql

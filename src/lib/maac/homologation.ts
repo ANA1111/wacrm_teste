@@ -13,6 +13,7 @@ export function assertMetaDisabled(env: Record<string, string | undefined> = pro
 
 export function assertLocalAi(provider: string, endpoint: string, model: string, env: Record<string, string | undefined> = process.env): void {
   if (!isHomologation(env)) return
+  if (env.MAAC_OLLAMA_ENABLED !== '1') throw new Error('MAAC_OLLAMA_DISABLED: rede privada ainda não homologada')
   if (provider !== 'openai_compatible' || endpoint !== LOCAL_AI_BASE + '/chat/completions' || model !== LOCAL_AI_MODEL) {
     throw new Error('MAAC_AI_BLOCKED: somente Ollama local e modelo autorizado')
   }
